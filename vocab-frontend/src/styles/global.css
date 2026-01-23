@@ -1,0 +1,549 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   HOGWARTS SCHOOL OF VOCABULARY & SPELLCRAFT
+   A magical interface for the discerning wizard
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
+
+:root {
+  /* House Colors - The Four Noble Houses */
+  --gryffindor-primary: #740001;
+  --gryffindor-secondary: #D3A625;
+  --gryffindor-accent: #EEBA30;
+
+  --slytherin-primary: #1A472A;
+  --slytherin-secondary: #5D5D5D;
+  --slytherin-accent: #AAAAAA;
+
+  --ravenclaw-primary: #0E1A40;
+  --ravenclaw-secondary: #946B2D;
+  --ravenclaw-accent: #ECBC5A;
+
+  --hufflepuff-primary: #ECBC5A;
+  --hufflepuff-secondary: #372E29;
+  --hufflepuff-accent: #F0C75E;
+
+  /* Magical Atmosphere */
+  --parchment: #F5E6C8;
+  --parchment-dark: #E8D4A8;
+  --ink-black: #1C1410;
+  --ink-brown: #3D2914;
+  --candlelight: #FFCC66;
+  --moonlight: #E8E8F0;
+  --shadow-purple: #2D1B4E;
+  --magic-glow: #7EB8DA;
+  --spell-gold: #FFD700;
+  --spell-silver: #C0C0C0;
+
+  /* Dark Stone Castle */
+  --stone-dark: #1A1614;
+  --stone-medium: #2D2926;
+  --stone-light: #4A4340;
+  --stone-moss: #2A3020;
+
+  /* Typography */
+  --font-display: 'Cinzel Decorative', serif;
+  --font-heading: 'Cinzel', serif;
+  --font-body: 'Cormorant Garamond', serif;
+
+  /* Spacing Scales */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+  --space-3xl: 4rem;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-medium: 300ms ease;
+  --transition-slow: 500ms ease;
+  --transition-spell: 800ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Reset & Base */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: 1.125rem;
+  line-height: 1.7;
+  color: var(--parchment);
+  background: var(--stone-dark);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Magical Background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(116, 0, 1, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(26, 71, 42, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(14, 26, 64, 0.1) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Floating Particles - Magical Dust */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, var(--spell-gold), transparent),
+    radial-gradient(1px 1px at 40px 70px, var(--spell-silver), transparent),
+    radial-gradient(1px 1px at 50px 160px, var(--spell-gold), transparent),
+    radial-gradient(1px 1px at 90px 40px, var(--spell-silver), transparent),
+    radial-gradient(1px 1px at 130px 80px, var(--spell-gold), transparent),
+    radial-gradient(1px 1px at 160px 120px, var(--spell-silver), transparent);
+  background-size: 200px 200px;
+  animation: floatDust 60s linear infinite;
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@keyframes floatDust {
+  0% { transform: translateY(0) rotate(0deg); }
+  100% { transform: translateY(-100vh) rotate(360deg); }
+}
+
+/* Typography */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 700;
+  text-shadow:
+    0 0 10px rgba(255, 215, 0, 0.3),
+    0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+h2 {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+h3 {
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+}
+
+p {
+  font-size: 1.125rem;
+  margin-bottom: var(--space-md);
+}
+
+a {
+  color: var(--spell-gold);
+  text-decoration: none;
+  transition: var(--transition-fast);
+}
+
+a:hover {
+  color: var(--candlelight);
+  text-shadow: 0 0 8px var(--spell-gold);
+}
+
+/* Buttons - Magical Casting */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-lg);
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 2px solid var(--spell-gold);
+  background: transparent;
+  color: var(--spell-gold);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: var(--transition-medium);
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    transparent 0%,
+    rgba(255, 215, 0, 0.1) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  transition: var(--transition-spell);
+}
+
+.btn:hover {
+  background: rgba(255, 215, 0, 0.1);
+  box-shadow:
+    0 0 20px rgba(255, 215, 0, 0.3),
+    inset 0 0 20px rgba(255, 215, 0, 0.1);
+  text-shadow: 0 0 10px var(--spell-gold);
+}
+
+.btn:hover::before {
+  transform: translateX(100%);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--gryffindor-primary) 0%, #8B0000 100%);
+  border-color: var(--gryffindor-secondary);
+  color: var(--parchment);
+}
+
+.btn-primary:hover {
+  box-shadow:
+    0 0 30px rgba(211, 166, 37, 0.4),
+    inset 0 0 20px rgba(211, 166, 37, 0.2);
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, var(--slytherin-primary) 0%, #2D5A3D 100%);
+  border-color: var(--slytherin-accent);
+  color: var(--parchment);
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #4A0000 0%, #7A0000 100%);
+  border-color: #AA0000;
+  color: var(--parchment);
+}
+
+.btn-small {
+  padding: var(--space-xs) var(--space-md);
+  font-size: 0.875rem;
+}
+
+/* Cards - Parchment Style */
+.card {
+  background: linear-gradient(
+    145deg,
+    rgba(245, 230, 200, 0.08) 0%,
+    rgba(232, 212, 168, 0.04) 100%
+  );
+  border: 1px solid rgba(211, 166, 37, 0.2);
+  border-radius: 4px;
+  padding: var(--space-lg);
+  position: relative;
+  backdrop-filter: blur(10px);
+  transition: var(--transition-medium);
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(211, 166, 37, 0.3) 0%,
+    transparent 50%,
+    rgba(211, 166, 37, 0.1) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 10px 40px rgba(0, 0, 0, 0.3),
+    0 0 20px rgba(211, 166, 37, 0.1);
+}
+
+/* Form Elements */
+.form-group {
+  margin-bottom: var(--space-lg);
+}
+
+.form-label {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--spell-gold);
+  margin-bottom: var(--space-sm);
+}
+
+.form-input,
+.form-textarea {
+  width: 100%;
+  padding: var(--space-md);
+  font-family: var(--font-body);
+  font-size: 1.125rem;
+  color: var(--parchment);
+  background: rgba(26, 22, 20, 0.8);
+  border: 1px solid rgba(211, 166, 37, 0.3);
+  border-radius: 4px;
+  transition: var(--transition-fast);
+}
+
+.form-input:focus,
+.form-textarea:focus {
+  outline: none;
+  border-color: var(--spell-gold);
+  box-shadow:
+    0 0 0 3px rgba(255, 215, 0, 0.1),
+    0 0 20px rgba(255, 215, 0, 0.1);
+}
+
+.form-input::placeholder,
+.form-textarea::placeholder {
+  color: rgba(245, 230, 200, 0.4);
+  font-style: italic;
+}
+
+.form-textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: var(--transition-medium);
+}
+
+.modal-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.modal {
+  width: 90%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: linear-gradient(
+    180deg,
+    var(--stone-medium) 0%,
+    var(--stone-dark) 100%
+  );
+  border: 2px solid rgba(211, 166, 37, 0.3);
+  border-radius: 8px;
+  padding: var(--space-xl);
+  transform: scale(0.9) translateY(20px);
+  transition: var(--transition-spell);
+}
+
+.modal-overlay.active .modal {
+  transform: scale(1) translateY(0);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-xl);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid rgba(211, 166, 37, 0.2);
+}
+
+.modal-title {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  color: var(--spell-gold);
+}
+
+.modal-close {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid rgba(211, 166, 37, 0.3);
+  color: var(--parchment);
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.modal-close:hover {
+  background: rgba(255, 215, 0, 0.1);
+  border-color: var(--spell-gold);
+  color: var(--spell-gold);
+}
+
+/* Spell Animation Classes */
+.spell-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  animation: spellReveal 0.8s ease forwards;
+}
+
+@keyframes spellReveal {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.spell-glow {
+  animation: spellGlow 2s ease-in-out infinite;
+}
+
+@keyframes spellGlow {
+  0%, 100% {
+    box-shadow: 0 0 5px var(--spell-gold), 0 0 10px rgba(255, 215, 0, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 20px var(--spell-gold), 0 0 40px rgba(255, 215, 0, 0.5);
+  }
+}
+
+.wand-wave {
+  animation: wandWave 0.5s ease-in-out;
+}
+
+@keyframes wandWave {
+  0% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-10deg) scale(1.05); }
+  50% { transform: rotate(5deg) scale(1.02); }
+  75% { transform: rotate(-3deg) scale(1.01); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+/* Loading States */
+.loading {
+  position: relative;
+  pointer-events: none;
+}
+
+.loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(26, 22, 20, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(255, 215, 0, 0.2);
+  border-top-color: var(--spell-gold);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--stone-dark);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--gryffindor-secondary) 0%, var(--slytherin-primary) 100%);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--spell-gold);
+}
+
+/* Utility Classes */
+.text-gold { color: var(--spell-gold); }
+.text-silver { color: var(--spell-silver); }
+.text-parchment { color: var(--parchment); }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+
+.mb-sm { margin-bottom: var(--space-sm); }
+.mb-md { margin-bottom: var(--space-md); }
+.mb-lg { margin-bottom: var(--space-lg); }
+.mb-xl { margin-bottom: var(--space-xl); }
+
+.mt-sm { margin-top: var(--space-sm); }
+.mt-md { margin-top: var(--space-md); }
+.mt-lg { margin-top: var(--space-lg); }
+.mt-xl { margin-top: var(--space-xl); }
+
+/* House Badge Colors */
+.house-gryffindor {
+  --house-primary: var(--gryffindor-primary);
+  --house-secondary: var(--gryffindor-secondary);
+}
+
+.house-slytherin {
+  --house-primary: var(--slytherin-primary);
+  --house-secondary: var(--slytherin-accent);
+}
+
+.house-ravenclaw {
+  --house-primary: var(--ravenclaw-primary);
+  --house-secondary: var(--ravenclaw-accent);
+}
+
+.house-hufflepuff {
+  --house-primary: var(--hufflepuff-secondary);
+  --house-secondary: var(--hufflepuff-primary);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  html {
+    font-size: 14px;
+  }
+
+  .btn {
+    padding: var(--space-sm) var(--space-md);
+    font-size: 0.875rem;
+  }
+
+  .card {
+    padding: var(--space-md);
+  }
+}

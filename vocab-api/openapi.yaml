@@ -1,0 +1,657 @@
+openapi: 3.0.3
+info:
+  title: Vocab API
+  description: |
+    영어 단어 암기 서비스 API
+
+    WebAssembly 기반 마이크로서비스로, Rust + Spin Framework로 구현되었습니다.
+
+    ## 인증
+
+    쓰기 작업(POST, PUT, DELETE)에는 API 키 인증이 필요합니다.
+    다음 3가지 방법 중 하나로 인증할 수 있습니다:
+
+    1. **X-API-Key 헤더**: `X-API-Key: your_api_key`
+    2. **Bearer 토큰**: `Authorization: Bearer your_api_key`
+    3. **쿼리 파라미터**: `?api_key=your_api_key`
+
+    API 키가 서버에 설정되지 않으면 인증이 비활성화됩니다 (개발 모드).
+  version: 0.1.0
+  contact:
+    name: Developer
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:3000
+    description: 로컬 개발 서버
+
+tags:
+  - name: Words
+    description: 단어 관리 API
+  - name: Quiz
+    description: 퀴즈 API
+  - name: Stats
+    description: 통계 API
+
+security:
+  - ApiKeyHeader: []
+  - BearerAuth: []
+  - ApiKeyQuery: []
+
+paths:
+  /api/words:
+    get:
+      tags:
+        - Words
+      summary: 단어 목록 조회
+      description: 페이지네이션이 적용된 단어 목록을 반환합니다.
+      security: []  # 인증 불필요
+      parameters:
+        - name: page
+          in: query
+          description: 페이지 번호
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          description: 페이지당 항목 수
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWordsResponse'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: 1
+                      word: "apple"
+                      meaning: "사과"
+                      example: "I eat an apple every day."
+                      created_at: "2026-01-23 10:00:00"
+                  pagination:
+                    total: 100
+                    page: 1
+                    limit: 20
+                    total_pages: 5
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      tags:
+        - Words
+      summary: 단어 생성
+      description: 새로운 단어를 생성합니다. 인증이 필요합니다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWord'
+            example:
+              word: "apple"
+              meaning: "사과"
+              example: "I eat an apple every day."
+      responses:
+        '201':
+          description: 생성됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WordResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/words/{id}:
+    get:
+      tags:
+        - Words
+      summary: 단어 상세 조회
+      description: 특정 ID의 단어를 조회합니다.
+      security: []  # 인증 불필요
+      parameters:
+        - $ref: '#/components/parameters/WordId'
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WordResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    put:
+      tags:
+        - Words
+      summary: 단어 수정
+      description: 기존 단어를 수정합니다. 부분 업데이트를 지원합니다. 인증이 필요합니다.
+      parameters:
+        - $ref: '#/components/parameters/WordId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWord'
+            example:
+              meaning: "수정된 의미"
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WordResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    delete:
+      tags:
+        - Words
+      summary: 단어 삭제
+      description: 특정 단어를 삭제합니다. 인증이 필요합니다.
+      parameters:
+        - $ref: '#/components/parameters/WordId'
+      responses:
+        '200':
+          description: 삭제됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResponse'
+              example:
+                success: true
+                data:
+                  deleted: true
+                  id: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/quiz:
+    get:
+      tags:
+        - Quiz
+      summary: 퀴즈 단어 가져오기
+      description: 랜덤으로 단어 하나를 선택하여 퀴즈 문제로 반환합니다.
+      security: []  # 인증 불필요
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WordResponse'
+        '404':
+          description: 단어 없음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                data: null
+                message: "No words available for quiz"
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/quiz/{id}/answer:
+    post:
+      tags:
+        - Quiz
+      summary: 퀴즈 답변 제출
+      description: 퀴즈 답변을 제출하고 학습 기록을 저장합니다. 인증이 필요합니다.
+      parameters:
+        - $ref: '#/components/parameters/WordId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerRequest'
+            example:
+              is_correct: true
+      responses:
+        '201':
+          description: 기록됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningRecordResponse'
+              example:
+                success: true
+                data:
+                  id: 1
+                  word_id: 10
+                  is_correct: true
+                  reviewed_at: "2026-01-23 10:30:00"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/stats:
+    get:
+      tags:
+        - Stats
+      summary: 학습 통계 조회
+      description: 전체 학습 통계를 조회합니다.
+      security: []  # 인증 불필요
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatsResponse'
+              example:
+                success: true
+                data:
+                  total_words: 100
+                  total_reviews: 500
+                  correct_answers: 400
+                  incorrect_answers: 100
+                  accuracy_rate: 80.0
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    ApiKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API 키를 헤더로 전달
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Bearer 토큰으로 전달
+    ApiKeyQuery:
+      type: apiKey
+      in: query
+      name: api_key
+      description: API 키를 쿼리 파라미터로 전달
+
+  parameters:
+    WordId:
+      name: id
+      in: path
+      required: true
+      description: 단어 ID
+      schema:
+        type: integer
+        example: 1
+
+  schemas:
+    Word:
+      type: object
+      required:
+        - id
+        - word
+        - meaning
+      properties:
+        id:
+          type: integer
+          description: 단어 고유 ID
+          example: 1
+        word:
+          type: string
+          description: 영어 단어
+          example: "apple"
+        meaning:
+          type: string
+          description: 한국어 의미
+          example: "사과"
+        example:
+          type: string
+          nullable: true
+          description: 예문
+          example: "I eat an apple every day."
+        created_at:
+          type: string
+          nullable: true
+          description: 생성 일시
+          example: "2026-01-23 10:00:00"
+
+    CreateWord:
+      type: object
+      required:
+        - word
+        - meaning
+      properties:
+        word:
+          type: string
+          description: 영어 단어
+          minLength: 1
+          maxLength: 100
+          example: "apple"
+        meaning:
+          type: string
+          description: 한국어 의미
+          minLength: 1
+          example: "사과"
+        example:
+          type: string
+          nullable: true
+          description: 예문 (선택)
+          example: "I eat an apple every day."
+
+    UpdateWord:
+      type: object
+      properties:
+        word:
+          type: string
+          description: 영어 단어
+          minLength: 1
+          maxLength: 100
+          example: "apple"
+        meaning:
+          type: string
+          description: 한국어 의미
+          minLength: 1
+          example: "사과"
+        example:
+          type: string
+          description: 예문
+          example: "I eat an apple every day."
+      description: 모든 필드는 선택적이며, 제공된 필드만 업데이트됩니다.
+
+    LearningRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: 학습 기록 ID
+          example: 1
+        word_id:
+          type: integer
+          description: 단어 ID
+          example: 10
+        is_correct:
+          type: boolean
+          description: 정답 여부
+          example: true
+        reviewed_at:
+          type: string
+          nullable: true
+          description: 복습 일시
+          example: "2026-01-23 10:30:00"
+
+    AnswerRequest:
+      type: object
+      required:
+        - is_correct
+      properties:
+        is_correct:
+          type: boolean
+          description: 정답 여부
+          example: true
+
+    Stats:
+      type: object
+      properties:
+        total_words:
+          type: integer
+          format: int64
+          description: 전체 단어 수
+          example: 100
+        total_reviews:
+          type: integer
+          format: int64
+          description: 전체 복습 횟수
+          example: 500
+        correct_answers:
+          type: integer
+          format: int64
+          description: 정답 횟수
+          example: 400
+        incorrect_answers:
+          type: integer
+          format: int64
+          description: 오답 횟수
+          example: 100
+        accuracy_rate:
+          type: number
+          format: double
+          description: 정답률 (%)
+          example: 80.0
+
+    PaginationMeta:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+          description: 전체 항목 수
+          example: 100
+        page:
+          type: integer
+          description: 현재 페이지
+          example: 1
+        limit:
+          type: integer
+          description: 페이지당 항목 수
+          example: 20
+        total_pages:
+          type: integer
+          description: 전체 페이지 수
+          example: 5
+
+    ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: 요청 성공 여부
+        data:
+          description: 응답 데이터
+        message:
+          type: string
+          nullable: true
+          description: 오류 메시지 (실패 시)
+
+    WordResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/Word'
+
+    PaginatedWordsResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Word'
+                pagination:
+                  $ref: '#/components/schemas/PaginationMeta'
+
+    LearningRecordResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/LearningRecord'
+
+    StatsResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/Stats'
+
+    DeleteResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                deleted:
+                  type: boolean
+                  example: true
+                id:
+                  type: integer
+                  example: 1
+
+    ErrorResponse:
+      type: object
+      required:
+        - success
+        - error
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          $ref: '#/components/schemas/ApiError'
+
+    ApiError:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: 에러 코드 (SCREAMING_SNAKE_CASE)
+          enum:
+            - INVALID_JSON
+            - INVALID_ID
+            - VALIDATION_FAILED
+            - NO_FIELDS_TO_UPDATE
+            - API_KEY_REQUIRED
+            - INVALID_API_KEY
+            - WORD_NOT_FOUND
+            - NO_WORDS_AVAILABLE
+            - DATABASE_CONNECTION_FAILED
+            - QUERY_FAILED
+            - INSERT_FAILED
+            - UPDATE_FAILED
+            - DELETE_FAILED
+            - INTERNAL_ERROR
+          example: "WORD_NOT_FOUND"
+        message:
+          type: string
+          description: 사용자 친화적 에러 메시지
+          example: "ID 123인 단어를 찾을 수 없습니다"
+        details:
+          type: object
+          nullable: true
+          description: 추가 에러 정보 (선택)
+          example: null
+
+  responses:
+    BadRequest:
+      description: 잘못된 요청
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            invalid_json:
+              summary: 잘못된 JSON
+              value:
+                success: false
+                error:
+                  code: "INVALID_JSON"
+                  message: "JSON 파싱 오류: expected `:` at line 1 column 5"
+                  details:
+                    parse_error: "expected `:` at line 1 column 5"
+            validation_failed:
+              summary: 검증 실패
+              value:
+                success: false
+                error:
+                  code: "VALIDATION_FAILED"
+                  message: "word: 단어는 필수 입력 항목입니다"
+                  details:
+                    validation_errors:
+                      - field: "word"
+                        message: "단어는 필수 입력 항목입니다"
+
+    Unauthorized:
+      description: 인증 실패
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            missing_key:
+              summary: API 키 누락
+              value:
+                success: false
+                error:
+                  code: "API_KEY_REQUIRED"
+                  message: "API 키가 필요합니다. X-API-Key 헤더, Authorization: Bearer <token>, 또는 api_key 쿼리 파라미터로 제공하세요"
+            invalid_key:
+              summary: 잘못된 API 키
+              value:
+                success: false
+                error:
+                  code: "INVALID_API_KEY"
+                  message: "유효하지 않은 API 키입니다"
+
+    NotFound:
+      description: 리소스를 찾을 수 없음
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error:
+              code: "WORD_NOT_FOUND"
+              message: "ID 123인 단어를 찾을 수 없습니다"
+
+    InternalError:
+      description: 서버 내부 오류
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error:
+              code: "DATABASE_CONNECTION_FAILED"
+              message: "데이터베이스 연결에 실패했습니다"

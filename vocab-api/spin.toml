@@ -1,0 +1,29 @@
+spin_manifest_version = 2
+
+[application]
+name = "vocab-api"
+version = "0.1.0"
+description = "영어 단어 암기 서비스 API"
+authors = ["Developer"]
+
+[variables]
+db_url = { default = "postgres://paulyu@localhost/vocab_db" }
+api_key = { default = "" }  # 빈 문자열이면 인증 비활성화
+log_level = { default = "info" }  # debug, info, warn, error
+
+[[trigger.http]]
+route = "/api/..."
+component = "vocab-api"
+
+[component.vocab-api]
+source = "target/wasm32-wasip1/release/vocab_api.wasm"
+allowed_outbound_hosts = ["postgres://localhost:5432"]
+
+[component.vocab-api.build]
+command = "cargo build --target wasm32-wasip1 --release"
+watch = ["src/**/*.rs", "Cargo.toml"]
+
+[component.vocab-api.variables]
+db_url = "{{ db_url }}"
+api_key = "{{ api_key }}"
+log_level = "{{ log_level }}"

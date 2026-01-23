@@ -1,0 +1,241 @@
+---
+interface Props {
+  id: number;
+  word: string;
+  meaning: string;
+  example?: string;
+  created_at?: string;
+}
+
+const { id, word, meaning, example, created_at } = Astro.props;
+
+// Assign a house based on word ID for visual variety
+const houses = ['gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff'];
+const house = houses[id % 4];
+---
+
+<article class={`word-card house-${house}`} data-word-id={id}>
+  <div class="word-header">
+    <div class="house-badge" title={house.charAt(0).toUpperCase() + house.slice(1)}>
+      <span class="house-icon">
+        {house === 'gryffindor' && '🦁'}
+        {house === 'slytherin' && '🐍'}
+        {house === 'ravenclaw' && '🦅'}
+        {house === 'hufflepuff' && '🦡'}
+      </span>
+    </div>
+    <h3 class="word-title">{word}</h3>
+  </div>
+
+  <div class="word-content">
+    <p class="word-meaning">{meaning}</p>
+    {example && (
+      <p class="word-example">
+        <span class="example-label">Incantation:</span>
+        "{example}"
+      </p>
+    )}
+  </div>
+
+  <div class="word-footer">
+    {created_at && (
+      <span class="word-date">
+        Inscribed: {new Date(created_at).toLocaleDateString('ko-KR')}
+      </span>
+    )}
+    <div class="word-actions">
+      <button class="action-btn edit-btn" data-action="edit" data-word-id={id} title="Modify Spell">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+          <path d="m18.5 2.5 3 3L12 15l-4 1 1-4 9.5-9.5Z" />
+        </svg>
+      </button>
+      <button class="action-btn delete-btn" data-action="delete" data-word-id={id} title="Obliviate">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 6h18" />
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+          <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</article>
+
+<style>
+  .word-card {
+    background: linear-gradient(
+      145deg,
+      rgba(245, 230, 200, 0.06) 0%,
+      rgba(232, 212, 168, 0.02) 100%
+    );
+    border: 1px solid rgba(211, 166, 37, 0.15);
+    border-radius: 8px;
+    padding: var(--space-lg);
+    position: relative;
+    overflow: hidden;
+    transition: var(--transition-medium);
+  }
+
+  /* House-specific accent line */
+  .word-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--house-accent);
+    opacity: 0.8;
+  }
+
+  .word-card.house-gryffindor {
+    --house-accent: linear-gradient(90deg, var(--gryffindor-primary), var(--gryffindor-secondary));
+  }
+
+  .word-card.house-slytherin {
+    --house-accent: linear-gradient(90deg, var(--slytherin-primary), var(--slytherin-accent));
+  }
+
+  .word-card.house-ravenclaw {
+    --house-accent: linear-gradient(90deg, var(--ravenclaw-primary), var(--ravenclaw-accent));
+  }
+
+  .word-card.house-hufflepuff {
+    --house-accent: linear-gradient(90deg, var(--hufflepuff-secondary), var(--hufflepuff-primary));
+  }
+
+  .word-card:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 15px 40px rgba(0, 0, 0, 0.4),
+      0 0 30px rgba(211, 166, 37, 0.1);
+    border-color: rgba(211, 166, 37, 0.3);
+  }
+
+  /* Header */
+  .word-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin-bottom: var(--space-md);
+  }
+
+  .house-badge {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 50%;
+    font-size: 1.25rem;
+  }
+
+  .word-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--spell-gold);
+    letter-spacing: 0.02em;
+    flex: 1;
+  }
+
+  /* Content */
+  .word-content {
+    margin-bottom: var(--space-md);
+  }
+
+  .word-meaning {
+    font-family: var(--font-body);
+    font-size: 1.125rem;
+    color: var(--parchment);
+    margin-bottom: var(--space-sm);
+    line-height: 1.6;
+  }
+
+  .word-example {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-style: italic;
+    color: rgba(245, 230, 200, 0.7);
+    padding-left: var(--space-md);
+    border-left: 2px solid rgba(211, 166, 37, 0.3);
+  }
+
+  .example-label {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    font-style: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--spell-gold);
+    opacity: 0.7;
+    margin-bottom: 2px;
+  }
+
+  /* Footer */
+  .word-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: var(--space-md);
+    border-top: 1px solid rgba(211, 166, 37, 0.1);
+  }
+
+  .word-date {
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    color: rgba(245, 230, 200, 0.5);
+  }
+
+  .word-actions {
+    display: flex;
+    gap: var(--space-sm);
+  }
+
+  .action-btn {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid rgba(211, 166, 37, 0.2);
+    border-radius: 4px;
+    color: var(--parchment);
+    cursor: pointer;
+    transition: var(--transition-fast);
+    opacity: 0.6;
+  }
+
+  .action-btn:hover {
+    opacity: 1;
+    border-color: rgba(211, 166, 37, 0.5);
+    background: rgba(255, 215, 0, 0.1);
+    color: var(--spell-gold);
+  }
+
+  .delete-btn:hover {
+    border-color: rgba(170, 0, 0, 0.5);
+    background: rgba(170, 0, 0, 0.2);
+    color: #ff6b6b;
+  }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .word-card {
+      padding: var(--space-md);
+    }
+
+    .word-title {
+      font-size: 1.25rem;
+    }
+
+    .house-badge {
+      width: 30px;
+      height: 30px;
+      font-size: 1rem;
+    }
+  }
+</style>

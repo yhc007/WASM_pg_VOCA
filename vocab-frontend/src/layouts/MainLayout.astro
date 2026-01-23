@@ -1,0 +1,335 @@
+---
+interface Props {
+  title: string;
+  activeTab?: 'words' | 'quiz' | 'stats';
+}
+
+const { title, activeTab = 'words' } = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="호그와트 마법학교 어휘 학습 - 영어 단어를 마법처럼 배우세요" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <title>{title} | Hogwarts Vocabulary</title>
+</head>
+<body>
+  <!-- Ambient Candle Lights -->
+  <div class="ambient-lights">
+    <div class="candle candle-1"></div>
+    <div class="candle candle-2"></div>
+    <div class="candle candle-3"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-container">
+      <a href="/" class="logo">
+        <div class="logo-emblem">
+          <svg viewBox="0 0 100 100" class="logo-svg">
+            <defs>
+              <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#FFD700" />
+                <stop offset="50%" style="stop-color:#D4AF37" />
+                <stop offset="100%" style="stop-color:#B8860B" />
+              </linearGradient>
+            </defs>
+            <!-- Shield -->
+            <path d="M50 5 L90 20 L90 55 Q90 80 50 95 Q10 80 10 55 L10 20 Z"
+                  fill="none" stroke="url(#goldGradient)" stroke-width="2"/>
+            <!-- Quarters -->
+            <line x1="50" y1="20" x2="50" y2="85" stroke="url(#goldGradient)" stroke-width="1" opacity="0.5"/>
+            <line x1="20" y1="50" x2="80" y2="50" stroke="url(#goldGradient)" stroke-width="1" opacity="0.5"/>
+            <!-- Center H -->
+            <text x="50" y="58" text-anchor="middle" fill="url(#goldGradient)"
+                  font-family="Cinzel" font-size="28" font-weight="bold">H</text>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-title">Hogwarts</span>
+          <span class="logo-subtitle">School of Vocabulary</span>
+        </div>
+      </a>
+
+      <nav class="nav">
+        <a href="/" class:list={["nav-link", { active: activeTab === 'words' }]}>
+          <span class="nav-icon">📜</span>
+          <span class="nav-text">Spellbook</span>
+        </a>
+        <a href="/quiz" class:list={["nav-link", { active: activeTab === 'quiz' }]}>
+          <span class="nav-icon">⚡</span>
+          <span class="nav-text">O.W.L. Exam</span>
+        </a>
+        <a href="/stats" class:list={["nav-link", { active: activeTab === 'stats' }]}>
+          <span class="nav-icon">📊</span>
+          <span class="nav-text">Progress</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main">
+    <slot />
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-container">
+      <p class="footer-text">
+        "Words are, in my not-so-humble opinion, our most inexhaustible source of magic."
+      </p>
+      <p class="footer-author">— Albus Dumbledore</p>
+    </div>
+  </footer>
+
+  <style>
+    @import '../styles/global.css';
+
+    /* Ambient Lighting */
+    .ambient-lights {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .candle {
+      position: absolute;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.15;
+    }
+
+    .candle-1 {
+      top: 10%;
+      left: 10%;
+      background: var(--gryffindor-secondary);
+      animation: flicker 4s ease-in-out infinite;
+    }
+
+    .candle-2 {
+      top: 50%;
+      right: 5%;
+      background: var(--candlelight);
+      animation: flicker 5s ease-in-out infinite 1s;
+    }
+
+    .candle-3 {
+      bottom: 20%;
+      left: 30%;
+      background: var(--spell-gold);
+      animation: flicker 6s ease-in-out infinite 2s;
+    }
+
+    @keyframes flicker {
+      0%, 100% { opacity: 0.15; transform: scale(1); }
+      50% { opacity: 0.25; transform: scale(1.1); }
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: linear-gradient(
+        180deg,
+        rgba(26, 22, 20, 0.98) 0%,
+        rgba(26, 22, 20, 0.95) 100%
+      );
+      border-bottom: 1px solid rgba(211, 166, 37, 0.2);
+      backdrop-filter: blur(20px);
+    }
+
+    .header-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: var(--space-md) var(--space-xl);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xl);
+    }
+
+    /* Logo */
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      text-decoration: none;
+    }
+
+    .logo-emblem {
+      width: 50px;
+      height: 50px;
+      flex-shrink: 0;
+    }
+
+    .logo-svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .logo-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logo-title {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--spell-gold);
+      line-height: 1.1;
+      letter-spacing: 0.05em;
+      text-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+    }
+
+    .logo-subtitle {
+      font-family: var(--font-heading);
+      font-size: 0.75rem;
+      color: var(--parchment);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+
+    /* Navigation */
+    .nav {
+      display: flex;
+      gap: var(--space-sm);
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-lg);
+      font-family: var(--font-heading);
+      font-size: 0.875rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--parchment);
+      text-decoration: none;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      transition: var(--transition-medium);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .nav-link::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 0;
+      height: 2px;
+      background: var(--spell-gold);
+      transform: translateX(-50%);
+      transition: var(--transition-medium);
+    }
+
+    .nav-link:hover {
+      color: var(--spell-gold);
+      background: rgba(255, 215, 0, 0.05);
+    }
+
+    .nav-link:hover::before {
+      width: 80%;
+    }
+
+    .nav-link.active {
+      color: var(--spell-gold);
+      border-color: rgba(211, 166, 37, 0.3);
+      background: rgba(255, 215, 0, 0.1);
+    }
+
+    .nav-link.active::before {
+      width: 60%;
+    }
+
+    .nav-icon {
+      font-size: 1.25rem;
+    }
+
+    /* Main */
+    .main {
+      position: relative;
+      z-index: 1;
+      min-height: calc(100vh - 200px);
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: var(--space-2xl) var(--space-xl);
+    }
+
+    /* Footer */
+    .footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid rgba(211, 166, 37, 0.1);
+      padding: var(--space-2xl) var(--space-xl);
+      text-align: center;
+    }
+
+    .footer-container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .footer-text {
+      font-family: var(--font-body);
+      font-size: 1.125rem;
+      font-style: italic;
+      color: var(--parchment);
+      opacity: 0.6;
+      margin-bottom: var(--space-sm);
+    }
+
+    .footer-author {
+      font-family: var(--font-heading);
+      font-size: 0.875rem;
+      color: var(--spell-gold);
+      opacity: 0.8;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .header-container {
+        flex-direction: column;
+        gap: var(--space-md);
+        padding: var(--space-md);
+      }
+
+      .logo-text {
+        display: none;
+      }
+
+      .nav {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .nav-link {
+        padding: var(--space-sm);
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .nav-text {
+        font-size: 0.625rem;
+      }
+
+      .main {
+        padding: var(--space-lg) var(--space-md);
+      }
+    }
+  </style>
+</body>
+</html>

@@ -1,0 +1,799 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+---
+
+<MainLayout title="O.W.L. Examination" activeTab="quiz">
+  <section class="quiz-container">
+    <!-- Quiz Header -->
+    <div class="quiz-header spell-reveal">
+      <h1 class="page-title">
+        <span class="title-icon">⚡</span>
+        O.W.L. Examination
+      </h1>
+      <p class="page-description">
+        Ordinary Wizarding Level - Vocabulary Division<br>
+        Test your knowledge of English incantations and their meanings.
+      </p>
+    </div>
+
+    <!-- Quiz States -->
+    <div id="quizArea">
+      <!-- Loading State -->
+      <div class="quiz-state" id="loadingState">
+        <div class="loading-content">
+          <div class="magic-circle">
+            <div class="circle-outer"></div>
+            <div class="circle-inner"></div>
+            <div class="circle-core">⚡</div>
+          </div>
+          <p class="loading-text">Summoning examination questions...</p>
+        </div>
+      </div>
+
+      <!-- Quiz Card -->
+      <div class="quiz-state hidden" id="quizState">
+        <div class="quiz-card">
+          <div class="card-header">
+            <span class="question-number">Question</span>
+            <span class="question-badge" id="difficultyBadge">N.E.W.T. Level</span>
+          </div>
+
+          <div class="question-content">
+            <p class="question-label">What is the meaning of this spell?</p>
+            <h2 class="spell-word" id="quizWord">Lumos</h2>
+            <p class="spell-example" id="quizExample"></p>
+          </div>
+
+          <div class="answer-section" id="answerSection">
+            <div class="answer-reveal hidden" id="answerReveal">
+              <div class="answer-label">The Correct Incantation Effect:</div>
+              <div class="answer-text" id="answerText"></div>
+            </div>
+
+            <div class="answer-input" id="answerInput">
+              <input
+                type="text"
+                id="userAnswer"
+                class="form-input answer-field"
+                placeholder="Enter the meaning..."
+                autocomplete="off"
+              />
+              <button class="btn btn-primary reveal-btn" id="revealBtn">
+                <span>🔮</span> Reveal Answer
+              </button>
+            </div>
+
+            <div class="result-buttons hidden" id="resultButtons">
+              <p class="result-prompt">How did you perform?</p>
+              <div class="button-group">
+                <button class="btn btn-correct" id="correctBtn">
+                  <span>✨</span> Correct! (O - Outstanding)
+                </button>
+                <button class="btn btn-incorrect" id="incorrectBtn">
+                  <span>💫</span> Incorrect (T - Troll)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <button class="btn btn-secondary" id="skipBtn">
+              <span>⏭️</span> Skip Question
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div class="quiz-state hidden" id="emptyState">
+        <div class="empty-content">
+          <div class="empty-icon">📚</div>
+          <h3>The Library is Empty</h3>
+          <p>No spells available for examination. Add some words to the spellbook first!</p>
+          <a href="/" class="btn btn-primary">
+            <span>📜</span> Go to Spellbook
+          </a>
+        </div>
+      </div>
+
+      <!-- Error State -->
+      <div class="quiz-state hidden" id="errorState">
+        <div class="error-content">
+          <div class="error-icon">🔮</div>
+          <h3>The Connection is Broken</h3>
+          <p id="errorMessage">Failed to connect to the magical archives.</p>
+          <button class="btn btn-primary" id="retryBtn">
+            <span>🔄</span> Try Again
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress Tracker -->
+    <div class="progress-tracker spell-reveal" style="animation-delay: 0.2s">
+      <div class="tracker-header">
+        <h3>Today's Progress</h3>
+        <span class="session-badge">Session Active</span>
+      </div>
+      <div class="tracker-stats">
+        <div class="stat-item">
+          <span class="stat-value" id="sessionTotal">0</span>
+          <span class="stat-label">Questions</span>
+        </div>
+        <div class="stat-item correct">
+          <span class="stat-value" id="sessionCorrect">0</span>
+          <span class="stat-label">Correct</span>
+        </div>
+        <div class="stat-item incorrect">
+          <span class="stat-value" id="sessionIncorrect">0</span>
+          <span class="stat-label">Incorrect</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="sessionAccuracy">0%</span>
+          <span class="stat-label">Accuracy</span>
+        </div>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">
+    <span class="toast-icon"></span>
+    <span class="toast-message"></span>
+  </div>
+</MainLayout>
+
+<style>
+  .quiz-container {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .quiz-header {
+    text-align: center;
+    margin-bottom: var(--space-2xl);
+  }
+
+  .page-title {
+    justify-content: center;
+    margin-bottom: var(--space-md);
+  }
+
+  .title-icon {
+    font-size: 2.5rem;
+  }
+
+  .page-description {
+    font-family: var(--font-body);
+    font-size: 1.125rem;
+    color: var(--parchment);
+    opacity: 0.8;
+    line-height: 1.7;
+  }
+
+  /* Quiz States */
+  .quiz-state {
+    min-height: 400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .quiz-state.hidden {
+    display: none;
+  }
+
+  /* Loading State */
+  .loading-content {
+    text-align: center;
+  }
+
+  .magic-circle {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    margin: 0 auto var(--space-xl);
+  }
+
+  .circle-outer {
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--spell-gold);
+    border-radius: 50%;
+    animation: rotateOuter 3s linear infinite;
+  }
+
+  .circle-outer::before {
+    content: '✦';
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--spell-gold);
+    font-size: 1.25rem;
+  }
+
+  .circle-inner {
+    position: absolute;
+    inset: 15px;
+    border: 1px solid rgba(255, 215, 0, 0.5);
+    border-radius: 50%;
+    animation: rotateInner 2s linear infinite reverse;
+  }
+
+  .circle-core {
+    position: absolute;
+    inset: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes rotateOuter {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes rotateInner {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.2); opacity: 0.8; }
+  }
+
+  .loading-text {
+    font-family: var(--font-body);
+    font-size: 1.125rem;
+    font-style: italic;
+    color: var(--parchment);
+    opacity: 0.8;
+  }
+
+  /* Quiz Card */
+  .quiz-card {
+    width: 100%;
+    background: linear-gradient(
+      145deg,
+      rgba(245, 230, 200, 0.08) 0%,
+      rgba(232, 212, 168, 0.04) 100%
+    );
+    border: 2px solid rgba(211, 166, 37, 0.3);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-md) var(--space-lg);
+    background: rgba(0, 0, 0, 0.2);
+    border-bottom: 1px solid rgba(211, 166, 37, 0.2);
+  }
+
+  .question-number {
+    font-family: var(--font-heading);
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--spell-gold);
+  }
+
+  .question-badge {
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    padding: var(--space-xs) var(--space-sm);
+    background: linear-gradient(135deg, var(--ravenclaw-primary), #1a3366);
+    border: 1px solid var(--ravenclaw-accent);
+    border-radius: 4px;
+    color: var(--parchment);
+  }
+
+  .question-content {
+    padding: var(--space-2xl) var(--space-xl);
+    text-align: center;
+  }
+
+  .question-label {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    color: var(--parchment);
+    opacity: 0.7;
+    margin-bottom: var(--space-md);
+  }
+
+  .spell-word {
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 8vw, 4rem);
+    font-weight: 700;
+    color: var(--spell-gold);
+    text-shadow:
+      0 0 20px rgba(255, 215, 0, 0.3),
+      0 4px 8px rgba(0, 0, 0, 0.3);
+    margin-bottom: var(--space-md);
+    animation: glowPulse 3s ease-in-out infinite;
+  }
+
+  @keyframes glowPulse {
+    0%, 100% { text-shadow: 0 0 20px rgba(255, 215, 0, 0.3), 0 4px 8px rgba(0, 0, 0, 0.3); }
+    50% { text-shadow: 0 0 40px rgba(255, 215, 0, 0.5), 0 4px 8px rgba(0, 0, 0, 0.3); }
+  }
+
+  .spell-example {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-style: italic;
+    color: var(--parchment);
+    opacity: 0.6;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .spell-example:empty {
+    display: none;
+  }
+
+  /* Answer Section */
+  .answer-section {
+    padding: var(--space-xl);
+    background: rgba(0, 0, 0, 0.15);
+    border-top: 1px solid rgba(211, 166, 37, 0.1);
+  }
+
+  .answer-input {
+    display: flex;
+    gap: var(--space-md);
+  }
+
+  .answer-field {
+    flex: 1;
+  }
+
+  .reveal-btn {
+    flex-shrink: 0;
+  }
+
+  .answer-reveal {
+    text-align: center;
+    padding: var(--space-lg);
+    margin-bottom: var(--space-lg);
+    background: rgba(255, 215, 0, 0.1);
+    border: 1px solid rgba(211, 166, 37, 0.3);
+    border-radius: 8px;
+    animation: revealSlide 0.5s ease-out;
+  }
+
+  @keyframes revealSlide {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .answer-label {
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--spell-gold);
+    margin-bottom: var(--space-sm);
+  }
+
+  .answer-text {
+    font-family: var(--font-body);
+    font-size: 1.5rem;
+    color: var(--parchment);
+  }
+
+  .result-buttons {
+    text-align: center;
+  }
+
+  .result-prompt {
+    font-family: var(--font-body);
+    color: var(--parchment);
+    opacity: 0.8;
+    margin-bottom: var(--space-md);
+  }
+
+  .button-group {
+    display: flex;
+    gap: var(--space-md);
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-correct {
+    background: linear-gradient(135deg, var(--slytherin-primary), #2d6a4f);
+    border-color: #4caf50;
+    color: var(--parchment);
+  }
+
+  .btn-correct:hover {
+    box-shadow: 0 0 20px rgba(76, 175, 80, 0.4);
+  }
+
+  .btn-incorrect {
+    background: linear-gradient(135deg, var(--gryffindor-primary), #a30000);
+    border-color: var(--gryffindor-secondary);
+    color: var(--parchment);
+  }
+
+  .btn-incorrect:hover {
+    box-shadow: 0 0 20px rgba(211, 166, 37, 0.4);
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .card-footer {
+    padding: var(--space-md) var(--space-lg);
+    display: flex;
+    justify-content: center;
+    border-top: 1px solid rgba(211, 166, 37, 0.1);
+  }
+
+  /* Empty & Error States */
+  .empty-content,
+  .error-content {
+    text-align: center;
+    padding: var(--space-2xl);
+  }
+
+  .empty-icon,
+  .error-icon {
+    font-size: 4rem;
+    margin-bottom: var(--space-lg);
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .empty-content h3,
+  .error-content h3 {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    color: var(--spell-gold);
+    margin-bottom: var(--space-md);
+  }
+
+  .empty-content p,
+  .error-content p {
+    color: var(--parchment);
+    opacity: 0.7;
+    margin-bottom: var(--space-lg);
+  }
+
+  /* Progress Tracker */
+  .progress-tracker {
+    margin-top: var(--space-2xl);
+    padding: var(--space-lg);
+    background: linear-gradient(
+      145deg,
+      rgba(245, 230, 200, 0.06) 0%,
+      rgba(232, 212, 168, 0.02) 100%
+    );
+    border: 1px solid rgba(211, 166, 37, 0.15);
+    border-radius: 8px;
+  }
+
+  .tracker-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-lg);
+  }
+
+  .tracker-header h3 {
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    color: var(--spell-gold);
+  }
+
+  .session-badge {
+    font-family: var(--font-heading);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: var(--space-xs) var(--space-sm);
+    background: rgba(76, 175, 80, 0.2);
+    border: 1px solid rgba(76, 175, 80, 0.5);
+    border-radius: 4px;
+    color: #81c784;
+  }
+
+  .tracker-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-md);
+    margin-bottom: var(--space-lg);
+  }
+
+  .stat-item {
+    text-align: center;
+  }
+
+  .stat-value {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--spell-gold);
+    margin-bottom: var(--space-xs);
+  }
+
+  .stat-item.correct .stat-value {
+    color: #81c784;
+  }
+
+  .stat-item.incorrect .stat-value {
+    color: #ef9a9a;
+  }
+
+  .stat-label {
+    font-family: var(--font-heading);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--parchment);
+    opacity: 0.6;
+  }
+
+  .progress-bar {
+    height: 8px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--slytherin-primary), #4caf50);
+    border-radius: 4px;
+    transition: width 0.5s ease;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: var(--space-xl);
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-xl);
+    background: var(--stone-medium);
+    border: 1px solid rgba(211, 166, 37, 0.3);
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    z-index: 2000;
+    opacity: 0;
+    transition: all 0.3s ease;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast-icon {
+    font-size: 1.25rem;
+  }
+
+  .toast-message {
+    font-family: var(--font-body);
+    color: var(--parchment);
+  }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .answer-input {
+      flex-direction: column;
+    }
+
+    .button-group {
+      flex-direction: column;
+    }
+
+    .button-group button {
+      width: 100%;
+    }
+
+    .tracker-stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>
+
+<script>
+  const API_BASE = '/api';
+
+  // State
+  let currentWord: any = null;
+  let sessionStats = {
+    total: 0,
+    correct: 0,
+    incorrect: 0
+  };
+
+  // DOM Elements
+  const loadingState = document.getElementById('loadingState');
+  const quizState = document.getElementById('quizState');
+  const emptyState = document.getElementById('emptyState');
+  const errorState = document.getElementById('errorState');
+  const toast = document.getElementById('toast');
+
+  // Show specific state
+  function showState(state: 'loading' | 'quiz' | 'empty' | 'error') {
+    loadingState?.classList.toggle('hidden', state !== 'loading');
+    quizState?.classList.toggle('hidden', state !== 'quiz');
+    emptyState?.classList.toggle('hidden', state !== 'empty');
+    errorState?.classList.toggle('hidden', state !== 'error');
+  }
+
+  // Show toast
+  function showToast(message: string, type: 'success' | 'error' = 'success') {
+    if (!toast) return;
+    const iconEl = toast.querySelector('.toast-icon');
+    const msgEl = toast.querySelector('.toast-message');
+
+    if (iconEl) iconEl.textContent = type === 'success' ? '✨' : '💥';
+    if (msgEl) msgEl.textContent = message;
+
+    toast.className = `toast show ${type}`;
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+
+  // Fetch quiz word
+  async function fetchQuizWord() {
+    showState('loading');
+
+    try {
+      const response = await fetch(`${API_BASE}/quiz`);
+      const data = await response.json();
+
+      if (data.success && data.data) {
+        currentWord = data.data;
+        displayQuizWord(currentWord);
+        showState('quiz');
+      } else if (response.status === 404 || data.error?.code === 'NO_WORDS_AVAILABLE') {
+        showState('empty');
+      } else {
+        const errorMsg = document.getElementById('errorMessage');
+        if (errorMsg) errorMsg.textContent = data.error?.message || 'Failed to load quiz';
+        showState('error');
+      }
+    } catch (error) {
+      const errorMsg = document.getElementById('errorMessage');
+      if (errorMsg) errorMsg.textContent = 'Cannot connect to the magical archives.';
+      showState('error');
+    }
+  }
+
+  // Display quiz word
+  function displayQuizWord(word: any) {
+    const wordEl = document.getElementById('quizWord');
+    const exampleEl = document.getElementById('quizExample');
+    const answerReveal = document.getElementById('answerReveal');
+    const answerInput = document.getElementById('answerInput');
+    const resultButtons = document.getElementById('resultButtons');
+    const userAnswerInput = document.getElementById('userAnswer') as HTMLInputElement;
+
+    if (wordEl) wordEl.textContent = word.word;
+    if (exampleEl) exampleEl.textContent = word.example ? `"${word.example}"` : '';
+
+    // Reset state
+    answerReveal?.classList.add('hidden');
+    answerInput?.classList.remove('hidden');
+    resultButtons?.classList.add('hidden');
+    if (userAnswerInput) userAnswerInput.value = '';
+    userAnswerInput?.focus();
+  }
+
+  // Reveal answer
+  function revealAnswer() {
+    if (!currentWord) return;
+
+    const answerReveal = document.getElementById('answerReveal');
+    const answerText = document.getElementById('answerText');
+    const answerInput = document.getElementById('answerInput');
+    const resultButtons = document.getElementById('resultButtons');
+
+    if (answerText) answerText.textContent = currentWord.meaning;
+    answerReveal?.classList.remove('hidden');
+    answerInput?.classList.add('hidden');
+    resultButtons?.classList.remove('hidden');
+  }
+
+  // Submit answer
+  async function submitAnswer(isCorrect: boolean) {
+    if (!currentWord) return;
+
+    try {
+      await fetch(`${API_BASE}/quiz/${currentWord.id}/answer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_correct: isCorrect })
+      });
+
+      // Update session stats
+      sessionStats.total++;
+      if (isCorrect) {
+        sessionStats.correct++;
+        showToast('Outstanding! You earned 10 house points!');
+      } else {
+        sessionStats.incorrect++;
+        showToast('Keep practicing, young wizard!');
+      }
+
+      updateSessionStats();
+
+      // Load next question
+      setTimeout(fetchQuizWord, 1000);
+    } catch (error) {
+      showToast('Failed to record your answer', 'error');
+    }
+  }
+
+  // Update session stats display
+  function updateSessionStats() {
+    const totalEl = document.getElementById('sessionTotal');
+    const correctEl = document.getElementById('sessionCorrect');
+    const incorrectEl = document.getElementById('sessionIncorrect');
+    const accuracyEl = document.getElementById('sessionAccuracy');
+    const progressFill = document.getElementById('progressFill');
+
+    if (totalEl) totalEl.textContent = String(sessionStats.total);
+    if (correctEl) correctEl.textContent = String(sessionStats.correct);
+    if (incorrectEl) incorrectEl.textContent = String(sessionStats.incorrect);
+
+    const accuracy = sessionStats.total > 0
+      ? Math.round((sessionStats.correct / sessionStats.total) * 100)
+      : 0;
+    if (accuracyEl) accuracyEl.textContent = `${accuracy}%`;
+    if (progressFill) progressFill.style.width = `${accuracy}%`;
+  }
+
+  // Event Listeners
+  document.addEventListener('DOMContentLoaded', () => {
+    // Reveal button
+    document.getElementById('revealBtn')?.addEventListener('click', revealAnswer);
+
+    // Enter key to reveal
+    document.getElementById('userAnswer')?.addEventListener('keypress', (e) => {
+      if ((e as KeyboardEvent).key === 'Enter') {
+        e.preventDefault();
+        revealAnswer();
+      }
+    });
+
+    // Answer buttons
+    document.getElementById('correctBtn')?.addEventListener('click', () => submitAnswer(true));
+    document.getElementById('incorrectBtn')?.addEventListener('click', () => submitAnswer(false));
+
+    // Skip button
+    document.getElementById('skipBtn')?.addEventListener('click', fetchQuizWord);
+
+    // Retry button
+    document.getElementById('retryBtn')?.addEventListener('click', fetchQuizWord);
+
+    // Initial load
+    fetchQuizWord();
+  });
+</script>

@@ -1,0 +1,33 @@
+# Rust
+vocab-api/target/
+**/*.rs.bk
+Cargo.lock
+
+# Node.js
+vocab-frontend/node_modules/
+vocab-frontend/dist/
+vocab-frontend/.astro/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+# Build artifacts
+*.wasm
+
+# Spin runtime
+.spin/
+*.sig
+*.pem

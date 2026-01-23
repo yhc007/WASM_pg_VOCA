@@ -1,0 +1,770 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+---
+
+<MainLayout title="Learning Progress" activeTab="stats">
+  <section class="stats-container">
+    <!-- Header -->
+    <div class="stats-header spell-reveal">
+      <h1 class="page-title">
+        <span class="title-icon">📊</span>
+        Magical Progress Report
+      </h1>
+      <p class="page-description">
+        Track your journey through the mystical arts of vocabulary.
+        Every spell mastered brings you closer to wizarding excellence.
+      </p>
+    </div>
+
+    <!-- Loading State -->
+    <div class="loading-state" id="loadingState">
+      <div class="magic-orb">
+        <div class="orb-glow"></div>
+        <span class="orb-icon">🔮</span>
+      </div>
+      <p>Consulting the crystal ball...</p>
+    </div>
+
+    <!-- Stats Content -->
+    <div class="stats-content hidden" id="statsContent">
+      <!-- Main Stats Cards -->
+      <div class="stats-grid">
+        <div class="stat-card primary spell-reveal" style="animation-delay: 0.1s">
+          <div class="stat-icon">📚</div>
+          <div class="stat-info">
+            <span class="stat-label">Spells Collected</span>
+            <span class="stat-value" id="totalWords">0</span>
+          </div>
+          <div class="stat-decoration"></div>
+        </div>
+
+        <div class="stat-card secondary spell-reveal" style="animation-delay: 0.15s">
+          <div class="stat-icon">📝</div>
+          <div class="stat-info">
+            <span class="stat-label">Total Examinations</span>
+            <span class="stat-value" id="totalReviews">0</span>
+          </div>
+          <div class="stat-decoration"></div>
+        </div>
+
+        <div class="stat-card success spell-reveal" style="animation-delay: 0.2s">
+          <div class="stat-icon">✨</div>
+          <div class="stat-info">
+            <span class="stat-label">Outstanding Results</span>
+            <span class="stat-value" id="correctAnswers">0</span>
+          </div>
+          <div class="stat-decoration"></div>
+        </div>
+
+        <div class="stat-card warning spell-reveal" style="animation-delay: 0.25s">
+          <div class="stat-icon">💫</div>
+          <div class="stat-info">
+            <span class="stat-label">Needs Practice</span>
+            <span class="stat-value" id="incorrectAnswers">0</span>
+          </div>
+          <div class="stat-decoration"></div>
+        </div>
+      </div>
+
+      <!-- Accuracy Meter -->
+      <div class="accuracy-section spell-reveal" style="animation-delay: 0.3s">
+        <div class="accuracy-header">
+          <h2>O.W.L. Accuracy Rating</h2>
+          <span class="accuracy-grade" id="gradeText">N/A</span>
+        </div>
+        <div class="accuracy-meter">
+          <div class="meter-track">
+            <div class="meter-fill" id="accuracyFill"></div>
+            <div class="meter-glow"></div>
+          </div>
+          <div class="meter-labels">
+            <span>T (Troll)</span>
+            <span>A (Acceptable)</span>
+            <span>O (Outstanding)</span>
+          </div>
+        </div>
+        <div class="accuracy-value">
+          <span class="value-number" id="accuracyRate">0</span>
+          <span class="value-suffix">%</span>
+        </div>
+      </div>
+
+      <!-- House Points -->
+      <div class="house-section spell-reveal" style="animation-delay: 0.35s">
+        <h2>House Point Estimation</h2>
+        <p class="house-description">
+          Based on your performance, here's how many house points you would have earned:
+        </p>
+        <div class="house-grid">
+          <div class="house-card gryffindor">
+            <span class="house-icon">🦁</span>
+            <span class="house-name">Gryffindor</span>
+            <span class="house-points" id="gryffindorPoints">0</span>
+          </div>
+          <div class="house-card slytherin">
+            <span class="house-icon">🐍</span>
+            <span class="house-name">Slytherin</span>
+            <span class="house-points" id="slytherinPoints">0</span>
+          </div>
+          <div class="house-card ravenclaw">
+            <span class="house-icon">🦅</span>
+            <span class="house-name">Ravenclaw</span>
+            <span class="house-points" id="ravenclawPoints">0</span>
+          </div>
+          <div class="house-card hufflepuff">
+            <span class="house-icon">🦡</span>
+            <span class="house-name">Hufflepuff</span>
+            <span class="house-points" id="hufflepuffPoints">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Achievement Badges -->
+      <div class="achievements-section spell-reveal" style="animation-delay: 0.4s">
+        <h2>Achievements Unlocked</h2>
+        <div class="badges-grid" id="badgesGrid">
+          <!-- Badges will be dynamically added -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state hidden" id="emptyState">
+      <div class="empty-icon">🎓</div>
+      <h3>No Records Yet</h3>
+      <p>Start your magical journey by taking some O.W.L. examinations!</p>
+      <a href="/quiz" class="btn btn-primary">
+        <span>⚡</span> Start Examination
+      </a>
+    </div>
+
+    <!-- Error State -->
+    <div class="error-state hidden" id="errorState">
+      <div class="error-icon">🔮</div>
+      <h3>Connection Lost</h3>
+      <p id="errorMessage">Failed to retrieve your progress.</p>
+      <button class="btn btn-primary" id="retryBtn">
+        <span>🔄</span> Try Again
+      </button>
+    </div>
+  </section>
+</MainLayout>
+
+<style>
+  .stats-container {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .stats-header {
+    text-align: center;
+    margin-bottom: var(--space-2xl);
+  }
+
+  .page-title {
+    justify-content: center;
+    margin-bottom: var(--space-md);
+  }
+
+  .title-icon {
+    font-size: 2.5rem;
+  }
+
+  .page-description {
+    font-family: var(--font-body);
+    font-size: 1.125rem;
+    color: var(--parchment);
+    opacity: 0.8;
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* Loading State */
+  .loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    text-align: center;
+  }
+
+  .loading-state.hidden {
+    display: none;
+  }
+
+  .magic-orb {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    margin-bottom: var(--space-xl);
+  }
+
+  .orb-glow {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--magic-glow), transparent);
+    animation: orbPulse 2s ease-in-out infinite;
+  }
+
+  .orb-icon {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes orbPulse {
+    0%, 100% { transform: scale(1); opacity: 0.6; }
+    50% { transform: scale(1.2); opacity: 0.8; }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .loading-state p {
+    font-family: var(--font-body);
+    font-style: italic;
+    color: var(--parchment);
+    opacity: 0.7;
+  }
+
+  /* Stats Content */
+  .stats-content.hidden {
+    display: none;
+  }
+
+  /* Stats Grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-lg);
+    margin-bottom: var(--space-2xl);
+  }
+
+  .stat-card {
+    position: relative;
+    padding: var(--space-lg);
+    background: linear-gradient(
+      145deg,
+      rgba(245, 230, 200, 0.08) 0%,
+      rgba(232, 212, 168, 0.04) 100%
+    );
+    border: 1px solid rgba(211, 166, 37, 0.2);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: var(--transition-medium);
+  }
+
+  .stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+  }
+
+  .stat-card.primary::before {
+    background: linear-gradient(90deg, var(--ravenclaw-primary), var(--ravenclaw-accent));
+  }
+
+  .stat-card.secondary::before {
+    background: linear-gradient(90deg, var(--hufflepuff-secondary), var(--hufflepuff-primary));
+  }
+
+  .stat-card.success::before {
+    background: linear-gradient(90deg, var(--slytherin-primary), #4caf50);
+  }
+
+  .stat-card.warning::before {
+    background: linear-gradient(90deg, var(--gryffindor-primary), var(--gryffindor-secondary));
+  }
+
+  .stat-icon {
+    font-size: 2rem;
+    margin-bottom: var(--space-md);
+  }
+
+  .stat-info {
+    position: relative;
+    z-index: 1;
+  }
+
+  .stat-label {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--parchment);
+    opacity: 0.7;
+    margin-bottom: var(--space-xs);
+  }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--spell-gold);
+  }
+
+  .stat-decoration {
+    position: absolute;
+    bottom: -20px;
+    right: -20px;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 215, 0, 0.1), transparent);
+    pointer-events: none;
+  }
+
+  /* Accuracy Section */
+  .accuracy-section {
+    padding: var(--space-xl);
+    background: linear-gradient(
+      145deg,
+      rgba(245, 230, 200, 0.06) 0%,
+      rgba(232, 212, 168, 0.02) 100%
+    );
+    border: 1px solid rgba(211, 166, 37, 0.15);
+    border-radius: 12px;
+    margin-bottom: var(--space-2xl);
+  }
+
+  .accuracy-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-lg);
+  }
+
+  .accuracy-header h2 {
+    font-family: var(--font-heading);
+    font-size: 1.25rem;
+    color: var(--spell-gold);
+  }
+
+  .accuracy-grade {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    padding: var(--space-xs) var(--space-md);
+    background: rgba(255, 215, 0, 0.1);
+    border: 1px solid rgba(211, 166, 37, 0.3);
+    border-radius: 4px;
+    color: var(--spell-gold);
+  }
+
+  .accuracy-meter {
+    margin-bottom: var(--space-lg);
+  }
+
+  .meter-track {
+    position: relative;
+    height: 24px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: var(--space-sm);
+  }
+
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(
+      90deg,
+      #ef5350 0%,
+      #ffb74d 30%,
+      #ffee58 50%,
+      #66bb6a 70%,
+      #4caf50 100%
+    );
+    border-radius: 12px;
+    transition: width 1s ease-out;
+    position: relative;
+  }
+
+  .meter-glow {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 30px;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3));
+    animation: glowMove 2s ease-in-out infinite;
+  }
+
+  @keyframes glowMove {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 1; }
+  }
+
+  .meter-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-heading);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--parchment);
+    opacity: 0.5;
+  }
+
+  .accuracy-value {
+    text-align: center;
+  }
+
+  .value-number {
+    font-family: var(--font-display);
+    font-size: 4rem;
+    font-weight: 700;
+    color: var(--spell-gold);
+    text-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+  }
+
+  .value-suffix {
+    font-family: var(--font-heading);
+    font-size: 2rem;
+    color: var(--parchment);
+    opacity: 0.6;
+  }
+
+  /* House Section */
+  .house-section {
+    margin-bottom: var(--space-2xl);
+  }
+
+  .house-section h2 {
+    font-family: var(--font-heading);
+    font-size: 1.25rem;
+    color: var(--spell-gold);
+    margin-bottom: var(--space-sm);
+    text-align: center;
+  }
+
+  .house-description {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    color: var(--parchment);
+    opacity: 0.7;
+    text-align: center;
+    margin-bottom: var(--space-lg);
+  }
+
+  .house-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-md);
+  }
+
+  .house-card {
+    padding: var(--space-lg);
+    text-align: center;
+    border-radius: 8px;
+    transition: var(--transition-medium);
+  }
+
+  .house-card:hover {
+    transform: scale(1.05);
+  }
+
+  .house-card.gryffindor {
+    background: linear-gradient(180deg, rgba(116, 0, 1, 0.3), rgba(116, 0, 1, 0.1));
+    border: 1px solid rgba(211, 166, 37, 0.3);
+  }
+
+  .house-card.slytherin {
+    background: linear-gradient(180deg, rgba(26, 71, 42, 0.3), rgba(26, 71, 42, 0.1));
+    border: 1px solid rgba(170, 170, 170, 0.3);
+  }
+
+  .house-card.ravenclaw {
+    background: linear-gradient(180deg, rgba(14, 26, 64, 0.3), rgba(14, 26, 64, 0.1));
+    border: 1px solid rgba(148, 107, 45, 0.3);
+  }
+
+  .house-card.hufflepuff {
+    background: linear-gradient(180deg, rgba(55, 46, 41, 0.3), rgba(55, 46, 41, 0.1));
+    border: 1px solid rgba(236, 188, 90, 0.3);
+  }
+
+  .house-icon {
+    display: block;
+    font-size: 2rem;
+    margin-bottom: var(--space-sm);
+  }
+
+  .house-name {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--parchment);
+    margin-bottom: var(--space-sm);
+  }
+
+  .house-points {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--spell-gold);
+  }
+
+  /* Achievements Section */
+  .achievements-section h2 {
+    font-family: var(--font-heading);
+    font-size: 1.25rem;
+    color: var(--spell-gold);
+    margin-bottom: var(--space-lg);
+    text-align: center;
+  }
+
+  .badges-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+    justify-content: center;
+  }
+
+  .badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-lg);
+    background: rgba(255, 215, 0, 0.1);
+    border: 1px solid rgba(211, 166, 37, 0.3);
+    border-radius: 8px;
+    transition: var(--transition-fast);
+  }
+
+  .badge:hover {
+    background: rgba(255, 215, 0, 0.2);
+    transform: scale(1.05);
+  }
+
+  .badge.locked {
+    opacity: 0.4;
+    filter: grayscale(1);
+  }
+
+  .badge-icon {
+    font-size: 2rem;
+  }
+
+  .badge-name {
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--parchment);
+  }
+
+  /* Empty & Error States */
+  .empty-state,
+  .error-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    text-align: center;
+    padding: var(--space-2xl);
+  }
+
+  .empty-state.hidden,
+  .error-state.hidden {
+    display: none;
+  }
+
+  .empty-icon,
+  .error-icon {
+    font-size: 4rem;
+    margin-bottom: var(--space-lg);
+    animation: float 3s ease-in-out infinite;
+  }
+
+  .empty-state h3,
+  .error-state h3 {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    color: var(--spell-gold);
+    margin-bottom: var(--space-md);
+  }
+
+  .empty-state p,
+  .error-state p {
+    color: var(--parchment);
+    opacity: 0.7;
+    margin-bottom: var(--space-lg);
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .house-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .accuracy-header {
+      flex-direction: column;
+      gap: var(--space-md);
+      text-align: center;
+    }
+  }
+</style>
+
+<script>
+  const API_BASE = '/api';
+
+  // DOM Elements
+  const loadingState = document.getElementById('loadingState');
+  const statsContent = document.getElementById('statsContent');
+  const emptyState = document.getElementById('emptyState');
+  const errorState = document.getElementById('errorState');
+
+  // Achievement definitions
+  const achievements = [
+    { id: 'first_spell', icon: '📚', name: 'First Spell', condition: (s: any) => s.total_words >= 1 },
+    { id: 'collector', icon: '📖', name: 'Spell Collector', condition: (s: any) => s.total_words >= 10 },
+    { id: 'first_exam', icon: '📝', name: 'First Exam', condition: (s: any) => s.total_reviews >= 1 },
+    { id: 'diligent', icon: '🎓', name: 'Diligent Student', condition: (s: any) => s.total_reviews >= 50 },
+    { id: 'perfect', icon: '✨', name: 'Perfect Score', condition: (s: any) => s.accuracy_rate >= 100 && s.total_reviews >= 5 },
+    { id: 'outstanding', icon: '🏆', name: 'Outstanding', condition: (s: any) => s.accuracy_rate >= 90 && s.total_reviews >= 10 },
+    { id: 'exceeds', icon: '⭐', name: 'Exceeds Expectations', condition: (s: any) => s.accuracy_rate >= 80 && s.total_reviews >= 20 },
+    { id: 'master', icon: '🧙', name: 'Spell Master', condition: (s: any) => s.correct_answers >= 100 }
+  ];
+
+  function showState(state: 'loading' | 'stats' | 'empty' | 'error') {
+    loadingState?.classList.toggle('hidden', state !== 'loading');
+    statsContent?.classList.toggle('hidden', state !== 'stats');
+    emptyState?.classList.toggle('hidden', state !== 'empty');
+    errorState?.classList.toggle('hidden', state !== 'error');
+  }
+
+  function getGrade(accuracy: number): string {
+    if (accuracy >= 100) return 'O+ (Perfect!)';
+    if (accuracy >= 90) return 'O (Outstanding)';
+    if (accuracy >= 80) return 'E (Exceeds Expectations)';
+    if (accuracy >= 70) return 'A (Acceptable)';
+    if (accuracy >= 60) return 'P (Poor)';
+    if (accuracy >= 40) return 'D (Dreadful)';
+    return 'T (Troll)';
+  }
+
+  function calculateHousePoints(stats: any): Record<string, number> {
+    const basePoints = stats.correct_answers * 10;
+    const bonus = Math.floor(stats.accuracy_rate / 10);
+
+    // Each house gets slightly different points for variety
+    return {
+      gryffindor: Math.floor(basePoints * 1.0 + bonus * 2),
+      slytherin: Math.floor(basePoints * 1.1 + bonus * 1),
+      ravenclaw: Math.floor(basePoints * 0.9 + bonus * 3),
+      hufflepuff: Math.floor(basePoints * 1.0 + bonus * 2)
+    };
+  }
+
+  function renderBadges(stats: any) {
+    const badgesGrid = document.getElementById('badgesGrid');
+    if (!badgesGrid) return;
+
+    badgesGrid.innerHTML = achievements.map(badge => {
+      const unlocked = badge.condition(stats);
+      return `
+        <div class="badge ${unlocked ? '' : 'locked'}" title="${unlocked ? 'Unlocked!' : 'Locked'}">
+          <span class="badge-icon">${badge.icon}</span>
+          <span class="badge-name">${badge.name}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function fetchStats() {
+    showState('loading');
+
+    try {
+      const response = await fetch(`${API_BASE}/stats`);
+      const data = await response.json();
+
+      if (data.success && data.data) {
+        const stats = data.data;
+
+        // Check if there's any data
+        if (stats.total_words === 0 && stats.total_reviews === 0) {
+          showState('empty');
+          return;
+        }
+
+        // Update stat cards
+        const totalWords = document.getElementById('totalWords');
+        const totalReviews = document.getElementById('totalReviews');
+        const correctAnswers = document.getElementById('correctAnswers');
+        const incorrectAnswers = document.getElementById('incorrectAnswers');
+        const accuracyRate = document.getElementById('accuracyRate');
+        const accuracyFill = document.getElementById('accuracyFill');
+        const gradeText = document.getElementById('gradeText');
+
+        if (totalWords) totalWords.textContent = String(stats.total_words);
+        if (totalReviews) totalReviews.textContent = String(stats.total_reviews);
+        if (correctAnswers) correctAnswers.textContent = String(stats.correct_answers);
+        if (incorrectAnswers) incorrectAnswers.textContent = String(stats.incorrect_answers);
+        if (accuracyRate) accuracyRate.textContent = String(Math.round(stats.accuracy_rate));
+        if (accuracyFill) accuracyFill.style.width = `${stats.accuracy_rate}%`;
+        if (gradeText) gradeText.textContent = getGrade(stats.accuracy_rate);
+
+        // Update house points
+        const housePoints = calculateHousePoints(stats);
+        const gryffindorPoints = document.getElementById('gryffindorPoints');
+        const slytherinPoints = document.getElementById('slytherinPoints');
+        const ravenclawPoints = document.getElementById('ravenclawPoints');
+        const hufflepuffPoints = document.getElementById('hufflepuffPoints');
+
+        if (gryffindorPoints) gryffindorPoints.textContent = String(housePoints.gryffindor);
+        if (slytherinPoints) slytherinPoints.textContent = String(housePoints.slytherin);
+        if (ravenclawPoints) ravenclawPoints.textContent = String(housePoints.ravenclaw);
+        if (hufflepuffPoints) hufflepuffPoints.textContent = String(housePoints.hufflepuff);
+
+        // Render badges
+        renderBadges(stats);
+
+        showState('stats');
+      } else {
+        const errorMsg = document.getElementById('errorMessage');
+        if (errorMsg) errorMsg.textContent = data.error?.message || 'Failed to load statistics';
+        showState('error');
+      }
+    } catch (error) {
+      const errorMsg = document.getElementById('errorMessage');
+      if (errorMsg) errorMsg.textContent = 'Cannot connect to the magical archives.';
+      showState('error');
+    }
+  }
+
+  // Event Listeners
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('retryBtn')?.addEventListener('click', fetchStats);
+    fetchStats();
+  });
+</script>

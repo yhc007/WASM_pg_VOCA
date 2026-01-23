@@ -1,0 +1,774 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import WordCard from '../components/WordCard.astro';
+import Pagination from '../components/Pagination.astro';
+
+// Get initial data (will be replaced by client-side fetch in production)
+let words: any[] = [];
+let pagination = { total: 0, page: 1, limit: 12, total_pages: 0 };
+let error = null;
+
+try {
+  const response = await fetch('http://localhost:3000/api/words?page=1&limit=12');
+  if (response.ok) {
+    const data = await response.json();
+    if (data.success && data.data) {
+      words = data.data.items || [];
+      pagination = data.data.pagination || pagination;
+    }
+  }
+} catch (e) {
+  error = 'Cannot connect to the magical archives. Please ensure the API server is running.';
+}
+---
+
+<MainLayout title="Spellbook" activeTab="words">
+  <!-- Page Header -->
+  <section class="page-header spell-reveal">
+    <div class="header-content">
+      <h1 class="page-title">
+        <span class="title-icon">📜</span>
+        The Grand Spellbook
+      </h1>
+      <p class="page-description">
+        A collection of English incantations and their mystical meanings.
+        Master these words to unlock the power of communication.
+      </p>
+    </div>
+    <button class="btn btn-primary add-word-btn" id="addWordBtn">
+      <span class="btn-icon">✨</span>
+      <span>Inscribe New Spell</span>
+    </button>
+  </section>
+
+  <!-- Words Grid -->
+  <section class="words-section">
+    {error ? (
+      <div class="error-state">
+        <div class="error-icon">🔮</div>
+        <h3>The Crystal Ball is Clouded</h3>
+        <p>{error}</p>
+        <button class="btn btn-secondary" onclick="window.location.reload()">
+          Try Again
+        </button>
+      </div>
+    ) : words.length === 0 ? (
+      <div class="empty-state">
+        <div class="empty-icon">📖</div>
+        <h3>The Spellbook is Empty</h3>
+        <p>No spells have been inscribed yet. Be the first to add one!</p>
+        <button class="btn btn-primary" id="addFirstWord">
+          <span>✨</span> Add Your First Spell
+        </button>
+      </div>
+    ) : (
+      <>
+        <div class="words-grid" id="wordsGrid">
+          {words.map((word, index) => (
+            <div class="spell-reveal" style={`animation-delay: ${index * 0.05}s`}>
+              <WordCard
+                id={word.id}
+                word={word.word}
+                meaning={word.meaning}
+                example={word.example}
+                created_at={word.created_at}
+              />
+            </div>
+          ))}
+        </div>
+
+        <Pagination
+          currentPage={pagination.page}
+          totalPages={pagination.total_pages}
+          total={pagination.total}
+        />
+      </>
+    )}
+  </section>
+
+  <!-- Add/Edit Word Modal -->
+  <div class="modal-overlay" id="wordModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Inscribe New Spell</h2>
+        <button class="modal-close" id="closeModal">&times;</button>
+      </div>
+      <form id="wordForm" class="word-form">
+        <input type="hidden" id="wordId" name="id" />
+
+        <div class="form-group">
+          <label class="form-label" for="wordInput">
+            <span class="label-icon">🔮</span> The Word (Incantation)
+          </label>
+          <input
+            type="text"
+            id="wordInput"
+            name="word"
+            class="form-input"
+            placeholder="e.g., Lumos"
+            required
+            maxlength="100"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="meaningInput">
+            <span class="label-icon">📖</span> Meaning (Effect)
+          </label>
+          <input
+            type="text"
+            id="meaningInput"
+            name="meaning"
+            class="form-input"
+            placeholder="e.g., 빛을 만들어내다"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="exampleInput">
+            <span class="label-icon">✨</span> Example (Usage)
+          </label>
+          <textarea
+            id="exampleInput"
+            name="example"
+            class="form-textarea"
+            placeholder="e.g., Harry cast Lumos to light his wand in the dark."
+          ></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" id="cancelBtn">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" id="submitBtn">
+            <span class="btn-icon">⚡</span>
+            <span id="submitText">Cast Spell</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal delete-modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Obliviate Spell</h2>
+        <button class="modal-close" id="closeDeleteModal">&times;</button>
+      </div>
+      <div class="delete-content">
+        <div class="delete-icon">⚠️</div>
+        <p>Are you sure you wish to erase this spell from the archives?</p>
+        <p class="delete-warning">This action cannot be undone.</p>
+        <p class="delete-word-name" id="deleteWordName"></p>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="cancelDeleteBtn">
+          Keep Spell
+        </button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+          <span>🗑️</span> Obliviate
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">
+    <span class="toast-icon"></span>
+    <span class="toast-message"></span>
+  </div>
+</MainLayout>
+
+<style>
+  /* Page Header */
+  .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-xl);
+    margin-bottom: var(--space-2xl);
+    padding-bottom: var(--space-xl);
+    border-bottom: 1px solid rgba(211, 166, 37, 0.1);
+  }
+
+  .header-content {
+    flex: 1;
+    min-width: 280px;
+  }
+
+  .page-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin-bottom: var(--space-md);
+  }
+
+  .title-icon {
+    font-size: 2.5rem;
+  }
+
+  .page-description {
+    font-family: var(--font-body);
+    font-size: 1.125rem;
+    color: var(--parchment);
+    opacity: 0.8;
+    max-width: 600px;
+    line-height: 1.7;
+  }
+
+  .add-word-btn {
+    flex-shrink: 0;
+    padding: var(--space-md) var(--space-xl);
+  }
+
+  .btn-icon {
+    font-size: 1.25rem;
+  }
+
+  /* Words Grid */
+  .words-section {
+    min-height: 400px;
+  }
+
+  .words-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: var(--space-lg);
+  }
+
+  /* Empty State */
+  .empty-state,
+  .error-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    text-align: center;
+    padding: var(--space-2xl);
+  }
+
+  .empty-icon,
+  .error-icon {
+    font-size: 4rem;
+    margin-bottom: var(--space-lg);
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .empty-state h3,
+  .error-state h3 {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    color: var(--spell-gold);
+    margin-bottom: var(--space-md);
+  }
+
+  .empty-state p,
+  .error-state p {
+    color: var(--parchment);
+    opacity: 0.7;
+    margin-bottom: var(--space-lg);
+  }
+
+  /* Delete Modal */
+  .delete-modal {
+    max-width: 400px;
+    text-align: center;
+  }
+
+  .delete-content {
+    padding: var(--space-lg) 0;
+  }
+
+  .delete-icon {
+    font-size: 3rem;
+    margin-bottom: var(--space-md);
+  }
+
+  .delete-warning {
+    font-size: 0.875rem;
+    color: #ff6b6b;
+    margin-top: var(--space-sm);
+  }
+
+  .delete-word-name {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--spell-gold);
+    margin-top: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    background: rgba(255, 215, 0, 0.1);
+    border-radius: 4px;
+  }
+
+  /* Form */
+  .word-form {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .label-icon {
+    margin-right: var(--space-xs);
+  }
+
+  .form-actions {
+    display: flex;
+    gap: var(--space-md);
+    margin-top: var(--space-lg);
+    justify-content: flex-end;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: var(--space-xl);
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-xl);
+    background: var(--stone-medium);
+    border: 1px solid rgba(211, 166, 37, 0.3);
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    z-index: 2000;
+    opacity: 0;
+    transition: all 0.3s ease;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast.success {
+    border-color: var(--slytherin-primary);
+  }
+
+  .toast.error {
+    border-color: var(--gryffindor-primary);
+  }
+
+  .toast-icon {
+    font-size: 1.25rem;
+  }
+
+  .toast-message {
+    font-family: var(--font-body);
+    color: var(--parchment);
+  }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .page-header {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .add-word-btn {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .words-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .form-actions {
+      flex-direction: column;
+    }
+
+    .form-actions button {
+      width: 100%;
+    }
+  }
+</style>
+
+<script>
+  // API Base URL
+  const API_BASE = '/api';
+
+  // DOM Elements
+  const wordsGrid = document.getElementById('wordsGrid');
+  const wordModal = document.getElementById('wordModal');
+  const deleteModal = document.getElementById('deleteModal');
+  const wordForm = document.getElementById('wordForm') as HTMLFormElement;
+  const toast = document.getElementById('toast');
+
+  // State
+  let currentPage = 1;
+  let currentWordId: number | null = null;
+  let deleteWordId: number | null = null;
+
+  // Show toast notification
+  function showToast(message: string, type: 'success' | 'error' = 'success') {
+    if (!toast) return;
+    const iconEl = toast.querySelector('.toast-icon');
+    const msgEl = toast.querySelector('.toast-message');
+
+    if (iconEl) iconEl.textContent = type === 'success' ? '✨' : '💥';
+    if (msgEl) msgEl.textContent = message;
+
+    toast.className = `toast show ${type}`;
+
+    setTimeout(() => {
+      toast.classList.remove('show');
+    }, 3000);
+  }
+
+  // Open word modal (add or edit)
+  function openWordModal(wordData?: any) {
+    if (!wordModal) return;
+
+    const modalTitle = document.getElementById('modalTitle');
+    const submitText = document.getElementById('submitText');
+    const wordIdInput = document.getElementById('wordId') as HTMLInputElement;
+    const wordInput = document.getElementById('wordInput') as HTMLInputElement;
+    const meaningInput = document.getElementById('meaningInput') as HTMLInputElement;
+    const exampleInput = document.getElementById('exampleInput') as HTMLTextAreaElement;
+
+    if (wordData) {
+      // Edit mode
+      currentWordId = wordData.id;
+      if (modalTitle) modalTitle.textContent = 'Modify Spell';
+      if (submitText) submitText.textContent = 'Update Spell';
+      if (wordIdInput) wordIdInput.value = wordData.id;
+      if (wordInput) wordInput.value = wordData.word;
+      if (meaningInput) meaningInput.value = wordData.meaning;
+      if (exampleInput) exampleInput.value = wordData.example || '';
+    } else {
+      // Add mode
+      currentWordId = null;
+      if (modalTitle) modalTitle.textContent = 'Inscribe New Spell';
+      if (submitText) submitText.textContent = 'Cast Spell';
+      wordForm?.reset();
+    }
+
+    wordModal.classList.add('active');
+    wordInput?.focus();
+  }
+
+  // Close word modal
+  function closeWordModal() {
+    wordModal?.classList.remove('active');
+    currentWordId = null;
+  }
+
+  // Open delete modal
+  function openDeleteModal(id: number, wordName: string) {
+    if (!deleteModal) return;
+    deleteWordId = id;
+    const wordNameEl = document.getElementById('deleteWordName');
+    if (wordNameEl) wordNameEl.textContent = `"${wordName}"`;
+    deleteModal.classList.add('active');
+  }
+
+  // Close delete modal
+  function closeDeleteModal() {
+    deleteModal?.classList.remove('active');
+    deleteWordId = null;
+  }
+
+  // Fetch and render words
+  async function fetchWords(page = 1) {
+    try {
+      const response = await fetch(`${API_BASE}/words?page=${page}&limit=12`);
+      const data = await response.json();
+
+      if (data.success && data.data) {
+        currentPage = page;
+        renderWords(data.data.items, data.data.pagination);
+      } else {
+        showToast(data.error?.message || 'Failed to fetch spells', 'error');
+      }
+    } catch (error) {
+      showToast('The magical connection has been severed', 'error');
+    }
+  }
+
+  // Render words to grid
+  function renderWords(words: any[], pagination: any) {
+    if (!wordsGrid) return;
+
+    if (words.length === 0) {
+      wordsGrid.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <div class="empty-icon">📖</div>
+          <h3>The Spellbook is Empty</h3>
+          <p>No spells have been inscribed yet.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const houses = ['gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff'];
+    const houseIcons: Record<string, string> = {
+      gryffindor: '🦁',
+      slytherin: '🐍',
+      ravenclaw: '🦅',
+      hufflepuff: '🦡'
+    };
+
+    wordsGrid.innerHTML = words.map((word, index) => {
+      const house = houses[word.id % 4];
+      return `
+        <div class="spell-reveal" style="animation-delay: ${index * 0.05}s">
+          <article class="word-card house-${house}" data-word-id="${word.id}">
+            <div class="word-header">
+              <div class="house-badge" title="${house}">
+                <span class="house-icon">${houseIcons[house]}</span>
+              </div>
+              <h3 class="word-title">${escapeHtml(word.word)}</h3>
+            </div>
+            <div class="word-content">
+              <p class="word-meaning">${escapeHtml(word.meaning)}</p>
+              ${word.example ? `
+                <p class="word-example">
+                  <span class="example-label">Incantation:</span>
+                  "${escapeHtml(word.example)}"
+                </p>
+              ` : ''}
+            </div>
+            <div class="word-footer">
+              ${word.created_at ? `
+                <span class="word-date">Inscribed: ${new Date(word.created_at).toLocaleDateString('ko-KR')}</span>
+              ` : '<span></span>'}
+              <div class="word-actions">
+                <button class="action-btn edit-btn" data-action="edit" data-word-id="${word.id}" title="Modify Spell">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                    <path d="m18.5 2.5 3 3L12 15l-4 1 1-4 9.5-9.5Z" />
+                  </svg>
+                </button>
+                <button class="action-btn delete-btn" data-action="delete" data-word-id="${word.id}" title="Obliviate">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 6h18" />
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      `;
+    }).join('');
+
+    // Update pagination
+    updatePagination(pagination);
+  }
+
+  // Update pagination
+  function updatePagination(pagination: any) {
+    const paginationEl = document.querySelector('.pagination');
+    if (!paginationEl) return;
+
+    // Update info text
+    const infoEl = paginationEl.querySelector('.info-text strong');
+    if (infoEl) infoEl.textContent = pagination.total;
+
+    // Re-render page buttons
+    const controlsEl = paginationEl.querySelector('.page-numbers');
+    if (controlsEl) {
+      const pages = getPageNumbers(pagination.page, pagination.total_pages);
+      controlsEl.innerHTML = pages.map(page =>
+        typeof page === 'number'
+          ? `<button class="page-btn page-num ${page === pagination.page ? 'active' : ''}" data-page="${page}">${page}</button>`
+          : `<span class="page-ellipsis">...</span>`
+      ).join('');
+    }
+
+    // Update prev/next buttons
+    const prevBtn = paginationEl.querySelector('.page-prev') as HTMLButtonElement;
+    const nextBtn = paginationEl.querySelector('.page-next') as HTMLButtonElement;
+    if (prevBtn) {
+      prevBtn.disabled = pagination.page <= 1;
+      prevBtn.dataset.page = String(pagination.page - 1);
+    }
+    if (nextBtn) {
+      nextBtn.disabled = pagination.page >= pagination.total_pages;
+      nextBtn.dataset.page = String(pagination.page + 1);
+    }
+  }
+
+  function getPageNumbers(current: number, total: number): (number | string)[] {
+    const pages: (number | string)[] = [];
+    if (total <= 5) {
+      for (let i = 1; i <= total; i++) pages.push(i);
+    } else if (current <= 3) {
+      for (let i = 1; i <= 4; i++) pages.push(i);
+      pages.push('...', total);
+    } else if (current >= total - 2) {
+      pages.push(1, '...');
+      for (let i = total - 3; i <= total; i++) pages.push(i);
+    } else {
+      pages.push(1, '...');
+      for (let i = current - 1; i <= current + 1; i++) pages.push(i);
+      pages.push('...', total);
+    }
+    return pages;
+  }
+
+  // Escape HTML
+  function escapeHtml(text: string): string {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // Submit word form
+  async function submitWordForm(e: Event) {
+    e.preventDefault();
+
+    const formData = new FormData(wordForm);
+    const wordData = {
+      word: formData.get('word') as string,
+      meaning: formData.get('meaning') as string,
+      example: formData.get('example') as string || undefined
+    };
+
+    try {
+      let response;
+      if (currentWordId) {
+        // Update existing word
+        response = await fetch(`${API_BASE}/words/${currentWordId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(wordData)
+        });
+      } else {
+        // Create new word
+        response = await fetch(`${API_BASE}/words`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(wordData)
+        });
+      }
+
+      const data = await response.json();
+
+      if (data.success) {
+        showToast(currentWordId ? 'Spell modified successfully!' : 'New spell inscribed!');
+        closeWordModal();
+        fetchWords(currentPage);
+      } else {
+        showToast(data.error?.message || 'Failed to save spell', 'error');
+      }
+    } catch (error) {
+      showToast('The spell backfired!', 'error');
+    }
+  }
+
+  // Delete word
+  async function deleteWord() {
+    if (!deleteWordId) return;
+
+    try {
+      const response = await fetch(`${API_BASE}/words/${deleteWordId}`, {
+        method: 'DELETE'
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        showToast('Spell has been obliviated!');
+        closeDeleteModal();
+        fetchWords(currentPage);
+      } else {
+        showToast(data.error?.message || 'Failed to delete spell', 'error');
+      }
+    } catch (error) {
+      showToast('The Obliviate spell failed!', 'error');
+    }
+  }
+
+  // Fetch word for editing
+  async function fetchWordForEdit(id: number) {
+    try {
+      const response = await fetch(`${API_BASE}/words/${id}`);
+      const data = await response.json();
+
+      if (data.success && data.data) {
+        openWordModal(data.data);
+      } else {
+        showToast('Could not retrieve spell data', 'error');
+      }
+    } catch (error) {
+      showToast('Failed to fetch spell', 'error');
+    }
+  }
+
+  // Event Listeners
+  document.addEventListener('DOMContentLoaded', () => {
+    // Add word buttons
+    document.getElementById('addWordBtn')?.addEventListener('click', () => openWordModal());
+    document.getElementById('addFirstWord')?.addEventListener('click', () => openWordModal());
+
+    // Modal close buttons
+    document.getElementById('closeModal')?.addEventListener('click', closeWordModal);
+    document.getElementById('cancelBtn')?.addEventListener('click', closeWordModal);
+    document.getElementById('closeDeleteModal')?.addEventListener('click', closeDeleteModal);
+    document.getElementById('cancelDeleteBtn')?.addEventListener('click', closeDeleteModal);
+
+    // Form submit
+    wordForm?.addEventListener('submit', submitWordForm);
+
+    // Delete confirm
+    document.getElementById('confirmDeleteBtn')?.addEventListener('click', deleteWord);
+
+    // Close modals on overlay click
+    wordModal?.addEventListener('click', (e) => {
+      if (e.target === wordModal) closeWordModal();
+    });
+    deleteModal?.addEventListener('click', (e) => {
+      if (e.target === deleteModal) closeDeleteModal();
+    });
+
+    // Close modals on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeWordModal();
+        closeDeleteModal();
+      }
+    });
+
+    // Delegate events for word cards
+    document.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+
+      // Edit button
+      const editBtn = target.closest('[data-action="edit"]') as HTMLElement;
+      if (editBtn) {
+        const wordId = parseInt(editBtn.dataset.wordId || '0');
+        if (wordId) fetchWordForEdit(wordId);
+        return;
+      }
+
+      // Delete button
+      const deleteBtn = target.closest('[data-action="delete"]') as HTMLElement;
+      if (deleteBtn) {
+        const wordId = parseInt(deleteBtn.dataset.wordId || '0');
+        const wordCard = deleteBtn.closest('.word-card');
+        const wordName = wordCard?.querySelector('.word-title')?.textContent || '';
+        if (wordId) openDeleteModal(wordId, wordName);
+        return;
+      }
+
+      // Pagination
+      const pageBtn = target.closest('.page-btn:not(:disabled)') as HTMLElement;
+      if (pageBtn && pageBtn.dataset.page) {
+        const page = parseInt(pageBtn.dataset.page);
+        if (page > 0) fetchWords(page);
+      }
+    });
+  });
+</script>
